@@ -1,6 +1,12 @@
 // Password comuni - caricata dal file
 let PASSWORD_COMUNI = [];
 
+// Insieme dei caratteri speciali riconosciuti. Tenuto in parità con password_tester.py.
+const SPECIAL_CHARS = '!"£%&/()=?^*°#@|$§{[}]~€&';
+
+// Numero di simboli distinti: base di entropia per la classe speciale.
+const SPECIAL_CHARSET_SIZE = new Set(SPECIAL_CHARS).size;
+
 // Carica il file delle password comuni all'avvio
 async function carica_password_comuni() {
     try {
@@ -67,11 +73,11 @@ function there_is_a_number(psw) {
 function there_is_a_special_caracter(psw) {
     
     for (let caratteri of psw) {
-        if ('!"£%&/()=?^*°#@|$§{[}]~€&'.includes(caratteri)) {
+        if (SPECIAL_CHARS.includes(caratteri)) {
             return true;
         }
     }
-    
+
     return false;
 }
 
@@ -91,7 +97,7 @@ function count_special_caracters(psw) {
     let count_special_caracters = 0;
 
     for (let carattere of psw) {
-        if ('!"£%&/()=?^*°#@|$§{[}]~€&'.includes(carattere)) {
+        if (SPECIAL_CHARS.includes(carattere)) {
             count_special_caracters += 1;
         }
     }
@@ -147,29 +153,16 @@ function time_to_crack(psw) {
     let is_speciale_presente = there_is_a_special_caracter(psw);
     
 
-    if (is_num_presente && is_minuscola_presente && is_maiuscola_presente && is_speciale_presente) {
-        base = 94;
-    }
+    // Entropia additiva: ogni classe di caratteri presente allarga l'alfabeto.
+    if (is_minuscola_presente) base += 26;
+    if (is_maiuscola_presente) base += 26;
+    if (is_num_presente) base += 10;
+    if (is_speciale_presente) base += SPECIAL_CHARSET_SIZE;
 
-    else if (is_minuscola_presente && is_maiuscola_presente && is_num_presente) {
-        base = 62; // 26 (m) + 26 (M) + 10 (N)
+    // Alfabeto vuoto (es. solo spazi): trattata come banalmente debole.
+    if (base === 0) {
+        return "0 secondi";
     }
-        
-    else if (is_minuscola_presente && is_maiuscola_presente) {
-        base = 52; // 26 (m) + 26 (M)
-    }
-        
-    else if (is_num_presente) {
-        base = 10;
-    }
-    else if (is_minuscola_presente || is_maiuscola_presente) {
-        base = 26;
-    }
-    else if (is_speciale_presente) {
-        base = 32;
-    }
-
-    
 
     let n_combinazini = Math.pow(base, psw.length);
 
